@@ -2,6 +2,7 @@ import os, time, random, string, json
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.chrome.service import Service
 
 def random_name():
     names = ["John Smith", "Emma Wilson", "Mike Johnson", "Sarah Davis", "Chris Brown", 
@@ -48,17 +49,32 @@ def create_account():
     print(f"🔒 Password: {password}")
     print()
     
-    # Setup browser
+    # Setup browser with explicit ChromeDriver path
     options = Options()
     options.add_argument('--no-sandbox')
     options.add_argument('--disable-dev-shm-usage')
+    options.add_argument('--disable-gpu')
+    options.add_argument('--headless')  # Run in background
     
     try:
-        driver = webdriver.Chrome(options=options)
+        # Method 1: Try system ChromeDriver
+        try:
+            service = Service('/data/data/com.termux/files/usr/bin/chromedriver')
+            driver = webdriver.Chrome(service=service, options=options)
+        except:
+            # Method 2: Try chromium-driver
+            try:
+                service = Service('/data/data/com.termux/files/usr/bin/chromium-driver')
+                driver = webdriver.Chrome(service=service, options=options)
+            except:
+                # Method 3: Try default
+                driver = webdriver.Chrome(options=options)
+        
+        print("🌐 Browser started successfully")
         
         # Go to Instagram
         driver.get("https://www.instagram.com/accounts/emailsignup/")
-        time.sleep(3)
+        time.sleep(5)
         
         # Fill form
         print("📝 Filling form...")
@@ -96,11 +112,16 @@ def create_account():
             save_account(email, username, password, name)
         else:
             print("❌ Account creation failed")
+            print(f"Current URL: {driver.current_url}")
         
         driver.quit()
         
     except Exception as e:
         print(f"❌ Error: {e}")
+        print("\n🔧 Try these fixes:")
+        print("1. pkg install chromium chromium-driver -y")
+        print("2. pip install --upgrade selenium")
+        print("3. Restart Termux and try again")
 
 if __name__ == "__main__":
     create_account()
